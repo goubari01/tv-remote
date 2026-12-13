@@ -1,0 +1,35 @@
+name: Build APK
+on: [push]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+      - run: flutter create . --org com.smart.tvremote
+      - run: |
+          cat << 'EOF' > pubspec.yaml
+          name: tv_remote
+          description: Voice TV Remote
+          version: 1.0.0+1
+          environment:
+            sdk: '>=3.0.0 <4.0.0'
+          dependencies:
+            flutter:
+              sdk: flutter
+            speech_to_text: ^7.0.0
+            permission_handler: ^11.3.1
+            flutter_adb: ^0.0.4
+          flutter:
+            uses-material-design: true
+          EOF
+      - run: |
+          sed -i '/<application/i \    <uses-permission android:name="android.permission.INTERNET"/>\n    <uses-permission android:name="android.permission.RECORD_AUDIO"/>' android/app/src/main/AndroidManifest.xml
+      - run: flutter pub get
+      - run: flutter build apk --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SmartTvRemote-APK
+          path: build/app/outputs/flutter-apk/app-release.apk
