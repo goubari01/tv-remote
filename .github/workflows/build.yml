@@ -12,7 +12,7 @@ jobs:
           flutter create /tmp/app --org com.smart.tvremote
           cp lib/main.dart /tmp/app/lib/main.dart
           cd /tmp/app
-          flutter pub add speech_to_text permission_handler flutter_adb
+          flutter pub add speech_to_text permission_handler
           sed -i 's/minSdk = flutter.minSdkVersion/minSdk = 23/g' android/app/build.gradle*
           sed -i 's/minSdkVersion flutter.minSdkVersion/minSdkVersion 23/g' android/app/build.gradle*
           sed -i '/<application/i \    <uses-permission android:name="android.permission.INTERNET"/>\n    <uses-permission android:name="android.permission.RECORD_AUDIO"/>' android/app/src/main/AndroidManifest.xml
