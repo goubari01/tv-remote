@@ -1,8 +1,9 @@
+import 'dart:io';
+import 'dart:convert';
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
 import 'package:permission_handler/permission_handler.dart';
-import 'package:flutter_adb/flutter_adb.dart';
-import 'package:flutter_adb/adb_crypto.dart';
 
 void main() => runApp(const MaterialApp(debugShowCheckedModeBanner: false, home: SmartTvVoiceRemote()));
 
@@ -19,34 +20,44 @@ class _SmartTvVoiceRemoteState extends State<SmartTvVoiceRemote> {
   bool _isConnected = false;
   String _statusMessage = "أدخل IP التيفي بوكس واضغط اتصال";
   String _spokenText = "اضغط على الميكروفون وتحدث...";
-  AdbCrypto? _crypto;
-
-  @override
-  void initState() {
-    super.initState();
-    _initCrypto();
-  }
-
-  Future<void> _initCrypto() async {
-    _crypto = AdbCrypto();
-    await _crypto!.generateAdbKeyPair();
-  }
 
   Future<void> _sendAdbCommand(String command) async {
-    if (_crypto == null) return;
-    setState(() => _statusMessage = "جاري التنفيذ...");
+    String ip = _ipController.text.trim();
+    setState(() => _statusMessage = "جاري الاتصال بـ $ip...");
     try {
-      await Adb.sendSingleCommand(command, ip: _ipController.text.trim(), port: 5555, crypto: _crypto!);
+      Socket socket = await Socket.connect(ip, 5555, timeout: const Duration(seconds: 3));
+      List<int> hostId = utf8.encode("host::\x00");
+      socket.add(_buildAdbPacket(0x4e584e43, 0x01000000, 4096, hostId));
+      await Future.delayed(const Duration(milliseconds: 250));
+
+      List<int> shellCmd = utf8.encode("shell:$command\x00");
+      socket.add(_buildAdbPacket(0x4e45504f, 1, 0, shellCmd));
+      await Future.delayed(const Duration(milliseconds: 250));
+
+      await socket.close();
       setState(() {
         _isConnected = true;
-        _statusMessage = "تم التنفيذ بنجاح ✓";
+        _statusMessage = "تم الإرسال بنجاح ✓";
       });
     } catch (e) {
       setState(() {
         _isConnected = false;
-        _statusMessage = "فشل الاتصال: تأكد من الـ IP وتفعيل ADB";
+        _statusMessage = "فشل الاتصال: تأكد من تفعيل ADB والـ IP";
       });
     }
+  }
+
+  Uint8List _buildAdbPacket(int cmd, int arg0, int arg1, List<int> data) {
+    int checksum = data.fold(0, (prev, element) => (prev + element) & 0xFFFFFFFF);
+    int magic = cmd ^ 0xFFFFFFFF;
+    ByteData header = ByteData(24);
+    header.setUint32(0, cmd, Endian.little);
+    header.setUint32(4, arg0, Endian.little);
+    header.setUint32(8, arg1, Endian.little);
+    header.setUint32(12, data.length, Endian.little);
+    header.setUint32(16, checksum, Endian.little);
+    header.setUint32(20, magic, Endian.little);
+    return Uint8List.fromList([...header.buffer.asUint8List(), ...data]);
   }
 
   void _processVoiceCommand(String text) {
