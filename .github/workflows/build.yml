@@ -8,9 +8,10 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: 'stable'
-      - run: flutter create . --org com.smart.tvremote
       - run: |
-          cat << 'EOF' > pubspec.yaml
+          flutter create /tmp/app --org com.smart.tvremote
+          cp lib/main.dart /tmp/app/lib/main.dart
+          cat << 'EOF' > /tmp/app/pubspec.yaml
           name: tv_remote
           description: Voice TV Remote
           version: 1.0.0+1
@@ -25,11 +26,9 @@ jobs:
           flutter:
             uses-material-design: true
           EOF
-      - run: |
-          sed -i '/<application/i \    <uses-permission android:name="android.permission.INTERNET"/>\n    <uses-permission android:name="android.permission.RECORD_AUDIO"/>' android/app/src/main/AndroidManifest.xml
-      - run: flutter pub get
-      - run: flutter build apk --release
+          sed -i '/<application/i \    <uses-permission android:name="android.permission.INTERNET"/>\n    <uses-permission android:name="android.permission.RECORD_AUDIO"/>' /tmp/app/android/app/src/main/AndroidManifest.xml
+          cd /tmp/app && flutter pub get && flutter build apk --release
       - uses: actions/upload-artifact@v4
         with:
           name: SmartTvRemote-APK
-          path: build/app/outputs/flutter-apk/app-release.apk
+          path: /tmp/app/build/app/outputs/flutter-apk/app-release.apk
