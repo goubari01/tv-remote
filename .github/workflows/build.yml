@@ -11,23 +11,10 @@ jobs:
       - run: |
           flutter create /tmp/app --org com.smart.tvremote
           cp lib/main.dart /tmp/app/lib/main.dart
-          cat << 'EOF' > /tmp/app/pubspec.yaml
-          name: tv_remote
-          description: Voice TV Remote
-          version: 1.0.0+1
-          environment:
-            sdk: '>=3.0.0 <4.0.0'
-          dependencies:
-            flutter:
-              sdk: flutter
-            speech_to_text: ^7.0.0
-            permission_handler: ^11.3.1
-            flutter_adb: ^0.0.4
-          flutter:
-            uses-material-design: true
-          EOF
-          sed -i '/<application/i \    <uses-permission android:name="android.permission.INTERNET"/>\n    <uses-permission android:name="android.permission.RECORD_AUDIO"/>' /tmp/app/android/app/src/main/AndroidManifest.xml
-          cd /tmp/app && flutter pub get && flutter build apk --release
+          cd /tmp/app
+          flutter pub add speech_to_text permission_handler flutter_adb
+          sed -i '/<application/i \    <uses-permission android:name="android.permission.INTERNET"/>\n    <uses-permission android:name="android.permission.RECORD_AUDIO"/>' android/app/src/main/AndroidManifest.xml
+          flutter build apk --release
       - uses: actions/upload-artifact@v4
         with:
           name: SmartTvRemote-APK
