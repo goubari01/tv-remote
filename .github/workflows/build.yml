@@ -16,8 +16,8 @@ jobs:
           sed -i 's/minSdk = flutter.minSdkVersion/minSdk = 23/g' android/app/build.gradle*
           sed -i 's/minSdkVersion flutter.minSdkVersion/minSdkVersion 23/g' android/app/build.gradle*
           sed -i '/<application/i \    <uses-permission android:name="android.permission.INTERNET"/>\n    <uses-permission android:name="android.permission.RECORD_AUDIO"/>' android/app/src/main/AndroidManifest.xml
-          flutter build apk --release --no-tree-shake-icons
+          flutter build apk --debug
       - uses: actions/upload-artifact@v4
         with:
           name: SmartTvRemote-APK
-          path: /tmp/app/build/app/outputs/flutter-apk/app-release.apk
+          path: /tmp/app/build/app/outputs/flutter-apk/app-debug.apk
